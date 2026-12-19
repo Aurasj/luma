@@ -27,14 +27,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.res.painterResource
-
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -120,43 +119,33 @@ private fun LampScreen(controller: Controller, granted: Boolean, bluetooth: () -
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Luma", Modifier.weight(1f), fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = bluetooth, colors = ButtonDefaults.textButtonColors(
-                containerColor = panel, contentColor = if (state.ready) Color(0xFF94E3C1) else amber
-            )) {
-                Icon(painterResource(R.drawable.bluetooth), null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(when {
-                    !granted -> "Permite Bluetooth"
-                    state.ready -> "Bluetooth activ"
-                    else -> "Setări Bluetooth"
-                })
+            if (state.ready) {
+                Icon(painterResource(R.drawable.bluetooth), "Bluetooth activ",
+                    Modifier.size(22.dp), tint = Color(0xFF94E3C1))
+            } else {
+                TextButton(onClick = bluetooth) {
+                    Text(if (granted) "Setări Bluetooth" else "Permite Bluetooth")
+                }
             }
         }
         Box(
-            Modifier.size(244.dp).background(Brush.radialGradient(listOf(
+            Modifier.size(262.dp).background(Brush.radialGradient(listOf(
                 amber.copy(alpha = if (on) .42f else .10f), Color.Transparent
             ))), contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(182.dp).border(1.dp, amber.copy(alpha = .24f), CircleShape))
+            Box(Modifier.size(214.dp).border(1.dp, amber.copy(alpha = .24f), CircleShape))
             Button(
                 onClick = { controller.toggle() }, enabled = enabled,
-                modifier = Modifier.size(158.dp), shape = CircleShape,
+                modifier = Modifier.size(190.dp), shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (on) amber else panel, contentColor = if (on) night else amber
                 )
             ) {
                 if (state.busy) CircularProgressIndicator(color = if (on) night else amber)
-                else Icon(painterResource(R.drawable.power), if (on) "Stinge" else "Aprinde", Modifier.size(64.dp))
+                else Icon(painterResource(R.drawable.power), if (on) "Stinge" else "Aprinde", Modifier.size(76.dp))
             }
         }
-        Text(when (state.last) {
-            Command.ON -> "Ultima comandă · ON"
-            Command.OFF -> "Ultima comandă · OFF"
-            else -> "Nicio comandă ON / OFF"
-        }, fontWeight = FontWeight.Medium, fontSize = 19.sp)
-        Text("Telecomanda poate schimba starea lămpii.", color = secondaryText,
-            fontSize = 13.sp, textAlign = TextAlign.Center)
-        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (command in listOf(Command.ON, Command.OFF)) {
                 FilledTonalButton(
                     onClick = { controller.send(command) }, enabled = enabled,
@@ -167,31 +156,20 @@ private fun LampScreen(controller: Controller, granted: Boolean, bluetooth: () -
                 }
             }
         }
-        Text(state.message, Modifier.padding(vertical = 10.dp), color = amber,
-            fontSize = 14.sp, textAlign = TextAlign.Center)
+        if (state.message.isNotEmpty()) {
+            Text(state.message, Modifier.padding(top = 12.dp), color = amber,
+                fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(24.dp))
         Surface(shape = RoundedCornerShape(24.dp), color = panel) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Asociere", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                    Box {
-                        var expanded by remember { mutableStateOf(false) }
-                        TextButton(onClick = { expanded = true }, enabled = !state.busy) {
-                            Text(state.protocol.label)
-                            Icon(painterResource(R.drawable.arrow), "Alege protocolul")
-                        }
-                        DropdownMenu(expanded, { expanded = false }) {
-                            Protocol.entries.forEach { protocol ->
-                                DropdownMenuItem(text = { Text(protocol.label) }, onClick = {
-                                    expanded = false
-                                    controller.select(protocol)
-                                })
-                            }
-                        }
-                    }
+                    Text("Zhijia v0", fontSize = 14.sp, color = amber)
                 }
-                Text("Ține telefonul lângă lampă. Oprește alimentarea de la întrerupător timp de 5 secunde. Repornește și apasă imediat „Asociază”.",
-                    fontSize = 14.sp, lineHeight = 20.sp, color = secondaryText)
-                Button(onClick = { controller.send(Command.PAIR) }, enabled = enabled,
+                Text("Oprește lampa de la întrerupător timp de 5 secunde. Repornește-o și apasă imediat „Asociază”.",
+                    Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 20.sp, color = secondaryText)
+                OutlinedButton(onClick = { controller.send(Command.PAIR) }, enabled = enabled,
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
                     Text("Asociază")
                 }

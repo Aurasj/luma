@@ -28,14 +28,8 @@ class LumaTile : TileService() {
     private fun render(lamp: LampState) {
         qsTile?.apply {
             state = if (lamp.ready && lamp.last == Command.ON) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            subtitle = when {
-                !lamp.ready -> "Verifică Bluetooth în Luma"
-                lamp.busy -> "Se transmite…"
-                lamp.failed -> lamp.message
-                lamp.last == null -> "Trimite ON"
-                else -> "Ultima comandă · ${lamp.last.name}"
-            }
-            contentDescription = "Luma, $subtitle"
+            subtitle = lamp.last?.name
+            contentDescription = lamp.last?.let { "Luma, ${it.name}" } ?: "Luma"
             updateTile()
         }
     }

@@ -1,21 +1,21 @@
 # Luma
 
-Telecomandă pentru o lampă Zhi Guang, cu interfață în română și un buton în Setări rapide. Android 12 sau mai nou. Funcționează local, fără internet, cont sau serviciu permanent.
+Telecomandă pentru o lampă Zhi Guang cu protocolul Zhijia v0, cu interfață în română și un buton în Setări rapide. Android 12 sau mai nou. Funcționează local, fără internet, cont sau serviciu permanent.
 
 ## Prima utilizare
 
 1. Activează Bluetooth, deschide Luma și apasă **Permite Bluetooth**. Acordă acces la dispozitivele din apropiere. Nu căuta lampa în meniul Bluetooth al telefonului.
-2. Apropie telefonul de lampă. Lasă alimentate doar lămpile pe care vrei să le asociezi. Începe cu **Zhijia v2**.
+2. Apropie telefonul de lampă. Lasă alimentate doar lămpile pe care vrei să le asociezi.
 3. Oprește lampa de la întrerupător 5 secunde. Repornește alimentarea și apasă imediat **Asociază**, în primele secunde. Un scurt semnal luminos poate indica asocierea.
-4. Încearcă **OFF**, apoi **ON**. Dacă lampa nu răspunde, selectează pe rând **Zhimei v2**, **Zhijia v1** și **Zhijia v0**. Repetă ciclul de alimentare pentru fiecare. Intervalul de asociere depinde de model. Păstrează profilul care funcționează.
+4. Încearcă **OFF**, apoi **ON**. Dacă lampa nu răspunde, apropie telefonul și repetă asocierea imediat după repornirea alimentării.
 5. Apasă **Adaugă Luma în Setări rapide** și confirmă în Android 13+. Alternativ, editează manual panoul de Setări rapide și mută becul Luma lângă Wi-Fi. Închide aplicația din Recente și testează două apăsări succesive, așteptând terminarea fiecărei transmisii.
 
-Butonul Power și tile-ul alternează ON/OFF. Prima apăsare trimite ON. Este afișată ultima comandă transmisă pentru profilul ales. Lampa nu confirmă recepția. Dacă folosești telecomanda fizică, resincronizează prin ON sau OFF explicit. Nu șterge datele aplicației dacă vrei să păstrezi ID-ul asociat.
+Butonul Power și tile-ul alternează ON/OFF. Prima apăsare trimite ON. Subtitlul din Setări rapide arată doar ON sau OFF, după ultima comandă transmisă. Înainte de prima comandă este gol. Lampa nu confirmă recepția. Dacă folosești telecomanda fizică, resincronizează prin ON sau OFF explicit. Nu șterge datele aplicației dacă vrei să păstrezi ID-ul asociat.
 
 ## Implementare
 
-- MainActivity și LumaTile folosesc același Controller în procesul aplicației. TileService poate porni procesul la cererea sistemului. SharedPreferences păstrează ID-ul aleator de 16 biți, profilul, contoarele și ultima comandă. Grupul este 0.
-- Protocol codifică PAIR, ON și OFF în date BLE de producător (tip 0xFF). Primii doi octeți formează identificatorul companiei în ordine little-endian. Android gestionează indicatorii BLE. Nu se deschide o conexiune GATT.
+- MainActivity și LumaTile folosesc același Controller în procesul aplicației. TileService poate porni procesul la cererea sistemului. SharedPreferences păstrează ID-ul aleator de 16 biți, contorul Zhijia v0 și ultima comandă. Grupul este 0.
+- ZhijiaV0 codifică PAIR, ON și OFF în date BLE de producător (tip 0xFF). Primii doi octeți formează identificatorul companiei în ordine little-endian. Android gestionează indicatorii BLE. Nu se deschide o conexiune GATT.
 - Controller solicită emisie la latență mică timp de 600 ms la asociere și 500 ms la comenzi. Android limitează emisia la o secundă chiar dacă se închide interfața. Un timeout de 4 secunde tratează lipsa răspunsului de la Android.
 - Permisiunile Bluetooth sunt ADVERTISE pentru emisie și CONNECT pentru starea adaptorului. Fără scanare sau localizare.
 
@@ -35,4 +35,4 @@ Scriptul rulează testele, compilează și verifică semnătura debug. Fără -B
 
 ## Referințe
 
-Codificatoare adaptate din [BLE-ADV-for-Humans](https://github.com/geethut-stack/BLE-ADV-for-Humans) și [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv). Cele patru teste JUnit compară 12 cadre cu rezultatele implementării Kotlin de referință, inclusiv trecerea contorului prin zero. Aceste teste nu confirmă compatibilitatea fizică a lămpii. [Atribuiri MIT incluse în APK](app/src/main/assets/THIRD_PARTY_LICENSES.txt).
+Codificatoare adaptate din [BLE-ADV-for-Humans](https://github.com/geethut-stack/BLE-ADV-for-Humans) și [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv). Testul JUnit compară cele trei cadre Zhijia v0 cu rezultatele implementării Kotlin de referință, inclusiv trecerea contorului prin zero. Asocierea, controlul prin Zhijia v0 și butonul din Setări rapide au fost confirmate pe Samsung Galaxy A53 în versiunea 0.1.0. [Atribuiri MIT incluse în APK](app/src/main/assets/THIRD_PARTY_LICENSES.txt).

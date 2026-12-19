@@ -17,9 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import kotlin.random.Random
 
 data class LampState(
-    val protocol: Protocol,
     val busy: Boolean = false,
-    val failed: Boolean = false,
     val last: Command? = null,
     val message: String = "",
     val ready: Boolean = false
@@ -39,10 +37,10 @@ class Controller private constructor(private val app: Context) {
     }
     private val handler = Handler(Looper.getMainLooper())
     private val adapter get() = app.getSystemService(BluetoothManager::class.java).adapter
-    private fun load(protocol: Protocol) = LampState(protocol, last =
-        prefs.getString("last_$protocol", null)?.let(Command::valueOf))
-    private val current = mutableStateOf(load(Protocol.valueOf(
-        prefs.getString("protocol", null) ?: Protocol.entries.first().name)))
+    // Keep the original preference keys so updates retain the existing pairing.
+    private val current = mutableStateOf(LampState(
+        last = prefs.getString("last_ZHIJIA_V0", null)?.let(Command::valueOf)
+    ))
     val state: State<LampState> = current
     var tileListener: ((LampState) -> Unit)? = null
 
@@ -71,16 +69,9 @@ class Controller private constructor(private val app: Context) {
         val error = problem()
         val old = current.value
         if (error != null || !old.ready) {
-            publish(old.copy(failed = false, ready = error == null, message = error ?: "Pregătit pentru transmisie"))
+            publish(old.copy(ready = error == null, message = error ?: ""))
             Log.i("Luma", "BLE advertiser available=${error == null} $error")
         }
-    }
-
-    fun select(protocol: Protocol) {
-        if (current.value.busy || protocol == current.value.protocol) return
-        prefs.edit().putString("protocol", protocol.name).apply()
-        current.value = load(protocol)
-        refresh()
     }
 
     fun toggle() = send(if (current.value.last == Command.ON) Command.OFF else Command.ON)
@@ -90,23 +81,22 @@ class Controller private constructor(private val app: Context) {
         refresh()
         val old = current.value
         if (old.busy || !old.ready) return
-        val protocol = old.protocol
-        val key = "counter_$protocol"
+        val key = "counter_ZHIJIA_V0"
         val counter = prefs.getInt(key, 0)
-        val frame = protocol.encode(command, id, counter)
+        val frame = ZhijiaV0.encode(command, id, counter)
         val company = (frame[0].toInt() and 255) or ((frame[1].toInt() and 255) shl 8)
         val data = AdvertiseData.Builder()
             .addManufacturerData(company, frame.copyOfRange(2, frame.size)).build()
-        // Legacy limit includes 2 bytes for type/length and 3 for flags.
+        // Include BLE flags as in the original Zhijia v0 advertisement.
         val settings = AdvertiseSettings.Builder()
-            .setConnectable(frame.size + 5 <= 31)
+            .setConnectable(true)
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .setTimeout(1000).build()
         val advertiser = try { adapter?.bluetoothLeAdvertiser } catch (_: SecurityException) { null }
         if (advertiser == null) return refresh()
-        prefs.edit().putInt(key, protocol.nextCounter(counter)).apply()
-        publish(old.copy(busy = true, message = "Se transmite…"))
+        prefs.edit().putInt(key, ZhijiaV0.nextCounter(counter)).apply()
+        publish(old.copy(busy = true, message = ""))
 
         val callback = object : AdvertiseCallback() {
             var finished = false
@@ -128,11 +118,11 @@ class Controller private constructor(private val app: Context) {
                 val issue = problem()
                 val failure = error ?: issue
                 val last = if (failure == null && command != Command.PAIR) command else old.last
-                if (last != old.last) prefs.edit().putString("last_$protocol", last?.name).apply()
+                if (last != old.last) prefs.edit().putString("last_ZHIJIA_V0", last?.name).apply()
                 val message = failure ?: if (command == Command.PAIR)
-                    "Asociere transmisă. Verifică prin OFF și ON." else "Comandă trimisă prin Bluetooth"
-                Log.i("Luma", "$protocol $command $message")
-                publish(old.copy(failed = failure != null, last = last, message = message, ready = issue == null))
+                    "Asociere transmisă. Verifică prin OFF și ON." else ""
+                Log.i("Luma", "Zhijia v0 $command $message")
+                publish(old.copy(last = last, message = message, ready = issue == null))
             }
         }
         handler.postDelayed(callback.watchdog, 4000)
