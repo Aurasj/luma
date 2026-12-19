@@ -16,7 +16,15 @@ Butonul Power și tile-ul alternează ON/OFF. Prima apăsare trimite ON. Subtitl
 
 ## Comenzi opționale prin Gemini
 
-Pentru instalarea cu voce folosește `.\deploy.ps1 -Offline -Voice`. Scriptul instalează întâi Luma, apoi două aplicații mici, **Luma ON** și **Luma OFF**, cu aceeași semnătură. Fără `-Voice` scriptul actualizează doar aplicația principală.
+### Test cu un singur APK (0.4.0)
+
+`.\deploy.ps1 -Offline` instalează doar Luma. Aplicația are două aliasuri Android care apar ca pictograme separate, **Bec Aprins** și **Bec Stins**. Spune „Deschide aplicația Bec Aprins”, apoi „Deschide aplicația Bec Stins”. Deschiderea pictogramei Luma afișează telecomanda.
+
+Pentru a distinge aliasurile de lansatoarele auxiliare, urmărește în logcat eticheta Luma. Intrările LightOn și LightOff identifică aliasurile, iar CommandActivity identifică lansatoarele auxiliare. Jurnalul arată ce a deschis Android, fără a confirma reacția becului.
+
+### Varianta cu aplicații auxiliare
+
+Pentru instalarea cu lansatoare separate folosește `.\deploy.ps1 -Offline -Voice`. Scriptul instalează întâi Luma, apoi două aplicații mici, **Luma ON** și **Luma OFF**, cu aceeași semnătură. Fără `-Voice` scriptul actualizează doar aplicația principală și lasă lansatoarele deja instalate pe telefon.
 
 1. Verifică întâi ON și OFF în Luma. Lasă Bluetooth activ.
 2. Cu telefonul deblocat, pornește Gemini și spune „Deschide aplicația Luma ON” sau „Deschide aplicația Luma OFF”. În engleză încearcă „Open Luma ON” și „Open Luma OFF”.

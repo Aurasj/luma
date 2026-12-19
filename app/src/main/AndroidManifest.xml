@@ -15,6 +15,23 @@
             android:permission="ro.aurasj.luma.permission.CONTROL"
             android:excludeFromRecents="true" android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <!-- Public launcher entries accept only their own fixed operation. -->
+        <activity-alias android:name=".LightOn" android:targetActivity=".CommandActivity"
+            android:exported="true" android:permission="" android:label="Bec Aprins"
+            android:icon="@drawable/luma">
+            <intent-filter android:priority="-1">
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LightOff" android:targetActivity=".CommandActivity"
+            android:exported="true" android:permission="" android:label="Bec Stins"
+            android:icon="@drawable/luma_off">
+            <intent-filter android:priority="-1">
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <service android:name=".LumaTile" android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:icon="@drawable/bulb" android:label="Luma">
