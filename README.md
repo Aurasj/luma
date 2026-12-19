@@ -10,7 +10,19 @@ Telecomandă pentru o lampă Zhi Guang cu protocolul Zhijia v0, cu interfață �
 4. Încearcă **OFF**, apoi **ON**. Dacă lampa nu răspunde, apropie telefonul și repetă asocierea imediat după repornirea alimentării.
 5. Apasă **Adaugă Luma în Setări rapide** și confirmă în Android 13+. Alternativ, editează manual panoul de Setări rapide și mută becul Luma lângă Wi-Fi. Închide aplicația din Recente și testează două apăsări succesive, așteptând terminarea fiecărei transmisii.
 
+După ce Android semnalează că Luma este în Setări rapide, butonul de adăugare dispare. Dacă ai adăugat Luma înainte de actualizare, deschide panoul până vezi pictograma. Dacă o elimini, butonul reapare în aplicație.
+
 Butonul Power și tile-ul alternează ON/OFF. Prima apăsare trimite ON. Subtitlul din Setări rapide arată doar ON sau OFF, după ultima comandă transmisă. Înainte de prima comandă este gol. Lampa nu confirmă recepția. Dacă folosești telecomanda fizică, resincronizează prin ON sau OFF explicit. Nu șterge datele aplicației dacă vrei să păstrezi ID-ul asociat.
+
+## Comenzi opționale prin Gemini
+
+Pentru instalarea cu voce folosește `.\deploy.ps1 -Offline -Voice`. Scriptul instalează întâi Luma, apoi două aplicații mici, **Luma ON** și **Luma OFF**, cu aceeași semnătură. Fără `-Voice` scriptul actualizează doar aplicația principală.
+
+1. Verifică întâi ON și OFF în Luma. Lasă Bluetooth activ.
+2. Cu telefonul deblocat, pornește Gemini și spune „Deschide aplicația Luma ON” sau „Deschide aplicația Luma OFF”. În engleză încearcă „Open Luma ON” și „Open Luma OFF”.
+3. Dacă Gemini deschide doar Luma, încearcă pictogramele separate din lista de aplicații. Așa poți verifica transmisia independent de recunoașterea numelor de către Gemini.
+
+Fiecare pictogramă lansează o singură comandă explicită și se închide automat. Orice aplicație care poate lansa pictograma poate declanșa acea comandă. Activitatea internă de control cere o permisiune de tip signature și acceptă numai ON și OFF. Aplicațiile auxiliare nu folosesc microfonul, internetul sau Bluetooth. Recunoașterea numelor depinde de asistent și de limba selectată.
 
 ## Implementare
 

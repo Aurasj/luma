@@ -77,10 +77,11 @@ class Controller private constructor(private val app: Context) {
     fun toggle() = send(if (current.value.last == Command.ON) Command.OFF else Command.ON)
 
     @SuppressLint("MissingPermission")
-    fun send(command: Command) {
+    fun send(command: Command, onComplete: (String?) -> Unit = {}) {
         refresh()
         val old = current.value
-        if (old.busy || !old.ready) return
+        if (old.busy) return onComplete("Se transmite deja o comandă.")
+        if (!old.ready) return onComplete(old.message)
         val key = "counter_ZHIJIA_V0"
         val counter = prefs.getInt(key, 0)
         val frame = ZhijiaV0.encode(command, id, counter)
@@ -94,7 +95,10 @@ class Controller private constructor(private val app: Context) {
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .setTimeout(1000).build()
         val advertiser = try { adapter?.bluetoothLeAdvertiser } catch (_: SecurityException) { null }
-        if (advertiser == null) return refresh()
+        if (advertiser == null) {
+            refresh()
+            return onComplete("Emisia BLE nu este disponibilă.")
+        }
         prefs.edit().putInt(key, ZhijiaV0.nextCounter(counter)).apply()
         publish(old.copy(busy = true, message = ""))
 
@@ -123,6 +127,7 @@ class Controller private constructor(private val app: Context) {
                     "Asociere transmisă. Verifică prin OFF și ON." else ""
                 Log.i("Luma", "Zhijia v0 $command $message")
                 publish(old.copy(last = last, message = message, ready = issue == null))
+                onComplete(failure)
             }
         }
         handler.postDelayed(callback.watchdog, 4000)

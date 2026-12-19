@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
             }
             MaterialTheme(darkColorScheme(primary = amber, surface = panel, background = night)) {
                 Surface(color = night, contentColor = Color.White) {
-                    LampScreen(controller, granted, {
+                    LampScreen(controller, granted, LumaTile.isAdded(this), {
                         if (!granted) request.launch(permissions)
                         else startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                     }, ::addTile)
@@ -97,6 +97,11 @@ class MainActivity : ComponentActivity() {
             ComponentName(this, LumaTile::class.java), "Luma",
             AndroidIcon.createWithResource(this, R.drawable.bulb), mainExecutor
         ) { result ->
+            if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+            ) {
+                LumaTile.setAdded(this, true)
+            }
             val message = when (result) {
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Luma a fost adăugată."
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "Luma este deja în Setări rapide."
@@ -108,7 +113,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LampScreen(controller: Controller, granted: Boolean, bluetooth: () -> Unit, addTile: () -> Unit) {
+private fun LampScreen(
+    controller: Controller,
+    granted: Boolean,
+    tileAdded: Boolean,
+    bluetooth: () -> Unit,
+    addTile: () -> Unit
+) {
     val state by controller.state
     val enabled = state.ready && !state.busy
     val on = state.last == Command.ON
@@ -175,14 +186,16 @@ private fun LampScreen(controller: Controller, granted: Boolean, bluetooth: () -
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        if (Build.VERSION.SDK_INT >= 33) {
-            TextButton(onClick = addTile) {
-                Icon(painterResource(R.drawable.plus), null)
-                Text("Adaugă Luma în Setări rapide")
+        if (!tileAdded) {
+            Spacer(Modifier.height(10.dp))
+            if (Build.VERSION.SDK_INT >= 33) {
+                TextButton(onClick = addTile) {
+                    Icon(painterResource(R.drawable.plus), null)
+                    Text("Adaugă Luma în Setări rapide")
+                }
+            } else {
+                Text("Adaugă Luma din Setări rapide → Editare", color = secondaryText)
             }
-        } else {
-            Text("Adaugă Luma din Setări rapide → Editare", color = secondaryText)
         }
     }
 }
