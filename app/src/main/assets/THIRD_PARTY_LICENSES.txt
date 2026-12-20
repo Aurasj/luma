@@ -1,6 +1,7 @@
-Zhi Guang encoder and test vectors adapted from
+Lighting encoders, advertising formats and reference vectors adapted from
 https://github.com/geethut-stack/BLE-ADV-for-Humans/tree/6315691b3b91f7f1154aaf5d4108f9f15acd437a
-(Brands3.kt, Bits.kt, SpecCodec.kt and codec_specs.txt)
+(Brands3.kt, Bits.kt, SpecCodec.kt, codec_specs.txt, LampAdvertiser.kt,
+FanLampCodecs.kt, LampCommands.kt, GoldenVectors.kt)
 
 MIT License
 
@@ -25,7 +26,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Based on Zhijia and Zhimei protocols from
+Based on Zhijia, Zhimei, FanLamp and LampSmart protocols and reference vectors
+(zhijia.py, zhimei.py, fanlamp.py, codecs/__init__.py, test_fanlamp.py) from
 https://github.com/NicoIIT/ha-ble-adv/tree/aa900ec303760c15b0fa2b9b0ff83c4f16897a34
 
 MIT License

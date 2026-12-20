@@ -1,56 +1,53 @@
-// Adapted from BLE-ADV-for-Humans and ha-ble-adv. See assets/THIRD_PARTY_LICENSES.txt.
 package ro.aurasj.luma
 
-enum class Command { PAIR, ON, OFF }
+enum class Command { PAIR, ON, OFF, WHITE, WARMTH }
 
-object ZhijiaV0 {
-    fun nextCounter(counter: Int) = (counter + 1) % 125
+enum class Family(val title: String, val hint: String, val uuidList: Boolean = false) {
+    GUANG("Zhi Guang", "Încearcă întâi Zhijia v0 pentru lampa LMX. Pentru Zhi Guang 2 încearcă Zhimei v2."),
+    JIA("Zhi Jia", "Alege versiunea din aplicația Zhi Jia. Dacă nu o cunoști, începe cu v2 și continuă cu v1 sau v0."),
+    SMART("LampSmart Pro", "Începe cu v3. Apasă Asociază în primele 5 secunde de la pornire. Dacă nu răspunde, încearcă v2 sau v1.", true),
+    FAN("FanLamp Pro", "Începe cu v3, apoi încearcă v2 sau v1 la o nouă pornire. Comenzile vizează lumina principală.", true)
+}
 
-    /** Manufacturer data including the little-endian company ID. Counter is pre-incremented. */
-    fun encode(command: Command, id: Int, counter: Int): ByteArray {
-        require(id in 1..0xffff)
-        val tx = nextCounter(counter)
-        val low = id and 255
-        val high = id ushr 8
-        // Single controller group (index 0), no command arguments.
-        val header = bytes(0xf9, 0x08, 0x49)
-        val op = when (command) {
-            Command.PAIR -> 0xb4
-            Command.ON -> 0xb3
-            Command.OFF -> 0xb2
-        }
-        val body = bytes(low, 0, 0, 0, op, high, low xor tx, 0)
-        val payload = (bytes(0x33, 0xaa, 0x55) + body.mask(tx)).withCrc()
-        return header + payload.whiten(0x7f).whiten(0x37)
+enum class Profile(val codec: String, val family: Family, val label: String, val step: Int = 1) {
+    GUANG_V0("zhiguang_v0", Family.GUANG, "Zhijia v0"),
+    GUANG_V1("zhiguang_v1", Family.GUANG, "Zhijia v1", 2),
+    GUANG_V2("zhiguang_v2", Family.GUANG, "Zhijia v2", 2),
+    GUANG_MEI("zhiguang2_v2", Family.GUANG, "Zhimei v2"),
+    JIA_V2("zhijia_v2", Family.JIA, "v2", 2),
+    JIA_V1("zhijia_v1", Family.JIA, "v1", 2),
+    JIA_V0("zhijia_v0", Family.JIA, "v0"),
+    SMART_V3("lampsmart_pro_v3", Family.SMART, "v3"),
+    SMART_V2("lampsmart_pro_v2", Family.SMART, "v2"),
+    SMART_V1("lampsmart_pro_v1", Family.SMART, "v1"),
+    FAN_V3("fanlamp_pro_v3", Family.FAN, "v3"),
+    FAN_V2("fanlamp_pro_v2", Family.FAN, "v2"),
+    FAN_V1("fanlamp_pro_v1", Family.FAN, "v1");
+
+    val title get() = "${family.title} · $label"
+    // Reuse the keys from the first Zhi Guang releases.
+    val storageKey get() = when (this) {
+        GUANG_V0 -> "ZHIJIA_V0"
+        GUANG_V1 -> "ZHIJIA_V1"
+        GUANG_V2 -> "ZHIJIA_V2"
+        GUANG_MEI -> "ZHIMEI_V2"
+        else -> codec
+    }
+    fun nextCounter(counter: Int) = (counter + step) % 125
+
+    fun encode(command: Command, id: Int, counter: Int, light: Light = Light()): ByteArray =
+        if (family.uuidList) FanLamp.encode(this, command, id, counter, light.brightness, light.warmth)
+        else Zhijia.encode(this, command, id, counter, light.brightness, light.warmth)
+
+    fun adjustments(brightness: Boolean, warmth: Boolean): List<Command> = buildList {
+        if (warmth && !family.uuidList) add(Command.WARMTH)
+        // Some Zhimei receivers reset the brightness during a temperature change.
+        if (brightness || (warmth && (family.uuidList || this@Profile == GUANG_MEI))) add(Command.WHITE)
     }
 }
 
-private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
-
-private fun ByteArray.mask(value: Int) = ByteArray(size) { (this[it].toInt() xor value).toByte() }
-
-private fun ByteArray.withCrc(): ByteArray {
-    var crc = 0xffff
-    for (byte in this) {
-        crc = crc xor (byte.toInt() and 255)
-        repeat(8) { crc = if (crc and 1 == 1) (crc ushr 1) xor 0x8408 else crc ushr 1 }
-    }
-    crc = crc xor 0xffff
-    return this + bytes(crc, crc ushr 8)
-}
-
-private fun ByteArray.whiten(seed: Int): ByteArray {
-    var register = seed
-    return ByteArray(size) { i ->
-        var value = this[i].toInt()
-        repeat(8) { bit ->
-            register = register shl 1
-            if (register and 0x80 != 0) {
-                register = register xor 0x11
-                value = value xor (1 shl bit)
-            }
-            register = register and 0x7f
-        }
-        value.toByte()
+data class Light(val brightness: Int = 100, val warmth: Int = 50) {
+    init {
+        require(brightness in 1..100 && warmth in 0..100)
     }
 }

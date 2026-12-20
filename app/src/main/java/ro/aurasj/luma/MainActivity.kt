@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 private val amber = Color(0xFFFFCE86)
 private val secondaryText = Color(0xFFB8BBC5)
@@ -121,6 +122,7 @@ private fun LampScreen(
     addTile: () -> Unit
 ) {
     val state by controller.state
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
     val enabled = state.ready && !state.busy
     val on = state.last == Command.ON
     Column(
@@ -173,17 +175,10 @@ private fun LampScreen(
         }
         Spacer(Modifier.height(24.dp))
         Surface(shape = RoundedCornerShape(24.dp), color = panel) {
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Asociere", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                    Text("Zhijia v0", fontSize = 14.sp, color = amber)
-                }
-                Text("Oprește lampa de la întrerupător timp de 5 secunde. Repornește-o și apasă imediat „Asociază”.",
-                    Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 20.sp, color = secondaryText)
-                OutlinedButton(onClick = { controller.send(Command.PAIR) }, enabled = enabled,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                    Text("Asociază")
-                }
+            Column {
+                SettingsRow("Lumină", "Intensitate și nuanță", R.drawable.bulb) { sheet = Sheet.LIGHT }
+                HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Color.White.copy(alpha = .08f))
+                SettingsRow("Asociere", state.profile.title, R.drawable.link) { sheet = Sheet.PAIR }
             }
         }
         if (!tileAdded) {
@@ -197,5 +192,142 @@ private fun LampScreen(
                 Text("Adaugă Luma din Setări rapide → Editare", color = secondaryText)
             }
         }
+    }
+    sheet?.let { active ->
+        ControlsSheet(active, controller, state) { sheet = null }
+    }
+}
+
+private enum class Sheet { LIGHT, PAIR }
+
+@Composable
+private fun SettingsRow(title: String, detail: String, icon: Int, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = panel, contentColor = Color.White) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icon), null, Modifier.size(23.dp), tint = amber)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                Text(detail, color = secondaryText, fontSize = 13.sp)
+            }
+            Icon(painterResource(R.drawable.next), null, Modifier.size(18.dp), tint = secondaryText)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ControlsSheet(sheet: Sheet, controller: Controller, state: LampState, close: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = close, containerColor = panel, contentColor = Color.White,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(start = 22.dp, end = 22.dp, bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (sheet == Sheet.LIGHT) "Lumină" else "Asociere",
+                    Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = close) { Text("Gata") }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (sheet == Sheet.LIGHT) LightSettings(controller, state)
+            else PairSettings(controller, state)
+            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+            else if (state.message.isNotEmpty()) Text(state.message,
+                Modifier.padding(top = 12.dp), color = amber, fontSize = 14.sp)
+        }
+    }
+}
+
+private enum class Scene(val title: String, val light: Light) {
+    DAY("Zi", Light(100, 30)),
+    EVENING("Seară", Light(45, 80)),
+    NIGHT("Noapte", Light(8, 100))
+}
+
+@Composable
+private fun LightSettings(controller: Controller, state: LampState) {
+    val enabled = state.ready && !state.busy
+    val light = state.light
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Scene.entries.forEach { scene ->
+            FilledTonalButton(
+                onClick = { controller.adjust(scene.light.brightness, scene.light.warmth) },
+                enabled = enabled, modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = night, contentColor = amber)
+            ) { Text(scene.title) }
+        }
+    }
+    LightSlider("Luminozitate", light.brightness, 1, enabled, { "$it%" }) {
+        controller.adjust(brightness = it)
+    }
+    LightSlider("Nuanța luminii", light.warmth, 0, enabled, {
+        when (it) {
+            in 0..34 -> "Rece"
+            in 35..65 -> "Neutră"
+            else -> "Caldă"
+        }
+    }) { controller.adjust(warmth = it) }
+    Box(Modifier.fillMaxWidth().height(4.dp).background(
+        Brush.horizontalGradient(listOf(Color(0xFFABD6FF), Color.White, amber)), CircleShape))
+    Text("Reglajele se trimit când ridici degetul. Dacă ultima comandă nu a fost ON, Luma trimite întâi ON.",
+        Modifier.padding(top = 18.dp), fontSize = 13.sp, lineHeight = 19.sp, color = secondaryText)
+}
+
+@Composable
+private fun LightSlider(
+    title: String, value: Int, minimum: Int, enabled: Boolean,
+    format: (Int) -> String, commit: (Int) -> Unit
+) {
+    var draft by remember(enabled, value) { mutableFloatStateOf(value.toFloat()) }
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        Text(format(draft.roundToInt()), color = amber)
+    }
+    Slider(value = draft, onValueChange = { draft = it }, enabled = enabled,
+        valueRange = minimum.toFloat()..100f,
+        onValueChangeFinished = { commit(draft.roundToInt()) })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PairSettings(controller: Controller, state: LampState) {
+    val active = state.profile
+    var preview by remember(active) { mutableStateOf(active) }
+    var expanded by remember { mutableStateOf(false) }
+    Text("Aplicația producătorului", color = secondaryText, fontSize = 14.sp)
+    Box {
+        OutlinedButton(onClick = { expanded = true }, enabled = !state.busy,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text(preview.family.title, Modifier.weight(1f))
+            Text("Schimbă")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Family.entries.forEach { family ->
+                DropdownMenuItem(text = { Text(family.title) }, onClick = {
+                    preview = if (family == active.family) active
+                        else Profile.entries.first { it.family == family }
+                    expanded = false
+                })
+            }
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Profile.entries.filter { it.family == preview.family }.forEach { profile ->
+            FilterChip(selected = preview == profile, onClick = { preview = profile },
+                enabled = !state.busy, label = { Text(profile.label) })
+        }
+    }
+    Text(preview.family.hint, Modifier.padding(vertical = 10.dp), color = secondaryText,
+        fontSize = 14.sp, lineHeight = 20.sp)
+    if (preview != active) {
+        Button(onClick = { controller.select(preview) }, enabled = !state.busy,
+            modifier = Modifier.fillMaxWidth()) { Text("Folosește ${preview.label}") }
+    } else {
+        Text("Ține telefonul lângă lampă. Oprește alimentarea de la întrerupător 5 secunde. Repornește și apasă imediat „Asociază”.",
+            Modifier.padding(bottom = 14.dp), fontSize = 15.sp, lineHeight = 22.sp)
+        Button(onClick = { controller.send(Command.PAIR) }, enabled = state.ready && !state.busy,
+            modifier = Modifier.fillMaxWidth()) { Text("Asociază") }
     }
 }
